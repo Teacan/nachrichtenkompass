@@ -703,3 +703,10 @@ html:has(.modal:not(.hidden)),body:has(.modal:not(.hidden)){overflow:hidden}
   .datenav input{flex:1;text-align:center;min-width:0}
   .filter-pop{left:0;right:0;width:auto;margin:0 auto;max-width:520px;text-align:left}
 }
+
+/* Doppelter Trennstrich (wie unter dem Aufmacher) zwischen allen Beiträgen */
+.story:not(.lead){border-top:3px double var(--rule) !important}
+.story.lead + .story,.story.lead + .story + .story,.story.lead + .story + .story + .story{border-top:0 !important}
+.article.preview:not(.compact){border-bottom:3px double var(--rule) !important}
+@media (max-width:1100px){ .story.lead + .story + .story + .story{border-top:3px double var(--rule) !important} }
+@media (max-width:800px){ .story.lead + .story + .story{border-top:3px double var(--rule) !important} }
