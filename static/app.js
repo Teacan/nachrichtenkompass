@@ -96,6 +96,15 @@ function articleRow(a, compact = false) {
   const o = S.outlets[a.outlet];
   const cl = S.clusterOf[a.id];
   const others = cl ? cl.outlet_count - 1 : 0;
+  // Liste „Alle Beiträge“: Vorschau nur mit Bild, Überschrift und Quelle – der Text öffnet sich beim Antippen
+  if (!compact) return `<article class="article preview" data-read="${esc(a.id)}" tabindex="0" role="button">
+    ${icon(a.outlet, "lg")}
+    <div>
+      <div class="head"><b>${esc(o.name)}</b><span class="time">${fmtDT(a.published)}</span></div>
+      <h4>${esc(a.title)}</h4>
+    </div>
+    ${a.image ? pic([a.image], "thumb") : ""}
+  </article>`;
   return `<article class="article ${compact ? "compact" : ""}">
     ${icon(a.outlet, compact ? "" : "lg")}
     <div>
@@ -121,20 +130,14 @@ function storyCard(c, lead = false, arts) {
   const isEvent = c.outlet_count >= 8;
   const shown = c.outlets.filter(o => !S.hidden.has(o));
   const kicker = [isEvent ? (c.outlet_count >= 12 ? "Besonderes Ereignis" : "Top-Thema") : "", c.topics[0] || ""].filter(Boolean).join(" · ");
-  return `<article class="story ${lead ? "lead" : ""}">
+  // Vorschau: nur Bild und Überschrift – Text, Quellen und Vergleich erst nach dem Antippen
+  return `<article class="story preview ${lead ? "lead" : ""}" data-story="${esc(c.id)}" tabindex="0" role="button"
+      aria-label="${esc(c.title)} – antippen zum Lesen">
     ${pic(c.images, "img")}
     <div class="body">
       ${kicker ? `<div class="kicker ${isEvent ? "hot" : ""}">${esc(kicker)}</div>` : ""}
-      <h3 class="clickable" data-story="${esc(c.id)}">${esc(c.title)}</h3>
-      <div class="rest">
-      <p class="dek">${esc(c.summary)}</p>
-      <div class="byline">Erstmeldung ${fmtTime(c.first_published)} · ${esc(S.outlets[c.first_outlet]?.name || "")}
-        <span class="badge verified">✓ ${c.outlet_count} Medien · ${c.independent_owners} unabhängige Häuser</span></div>
-      ${spectrum(c.leanings)}
-      <div class="icons">${shown.slice(0, 10).map(o => icon(o)).join("")}${shown.length > 10 ? `<span class="more">+${shown.length - 10}</span>` : ""}</div>
-      <div class="meta-row">${topicTags(c.topics)}${peopleTags(c.people)}</div>
-      <button class="coverage-btn" data-story="${esc(c.id)}">So berichten die Medien · ${arts.length} ${arts.length === 1 ? "Beitrag" : "Beiträge"} →</button>
-    </div></div></article>`;
+      <h3>${esc(c.title)}</h3>
+    </div></article>`;
 }
 // Artikel einer Geschichte: nur nach Medium/Richtung filtern, nicht nach Thema – sonst fehlen Berichte
 const passesOutlet = a => { const o = S.outlets[a.outlet]; return o && !S.hidden.has(a.outlet) && S.leanOn.has(o.leaning) && (!S.smallOnly || o.size === "klein"); };
@@ -204,7 +207,13 @@ function readerHTML(a, ft) {
 async function openArticle(aid) {
   if (!S.artIndex[aid] && !STATIC) (await api(`/api/articles?ids=${encodeURIComponent(aid)}`)).forEach(a => S.artIndex[a.id] = a);
   if (!S.artIndex[aid]) return;
-  $("#modalBody").innerHTML = `<div id="reader" class="reader solo"></div>`;
+  // Was früher in der Liste stand (Themen, Personen, andere Medien), steht jetzt beim geöffneten Beitrag
+  const a = S.artIndex[aid], cl = S.clusterOf[aid], others = cl ? cl.outlet_count - 1 : 0;
+  const inDay = cl && S.day?.clusters.some(x => x.id === cl.id);
+  $("#modalBody").innerHTML = `<div id="reader" class="reader solo"></div>
+    <div class="meta-row" style="margin-top:14px">${topicTags(a.topics)}${peopleTags(a.people)}
+      ${others > 0 ? `<span class="badge verified">✓ ${others} weitere Medien berichten</span>` : cl ? `<span class="badge single">nur eine Quelle</span>` : ""}</div>
+    ${others > 0 && inDay ? `<button class="coverage-btn" style="margin-top:12px" data-story="${esc(cl.id)}">So berichten die Medien · ${cl.outlet_count} Medien →</button>` : ""}`;
   $("#modal").classList.remove("wide");
   $("#modal").classList.remove("hidden");
   $("#modal").scrollTop = 0;
@@ -612,6 +621,10 @@ document.addEventListener("click", e => {
     if (!S.leanOn.size) S.leanOn.add(l);
     localStorage.setItem("leanOn", JSON.stringify([...S.leanOn])); return render();
   }
+});
+// Vorschau-Karten auch per Tastatur öffnen (Enter / Leertaste)
+document.addEventListener("keydown", e => {
+  if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".preview[role=button]")) { e.preventDefault(); e.target.click(); }
 });
 $("#modalClose").onclick = () => $("#modal").classList.add("hidden");
 $("#modal").onclick = e => { if (e.target.id === "modal") $("#modal").classList.add("hidden"); };

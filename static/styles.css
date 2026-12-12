@@ -564,6 +564,7 @@ html:has(.modal:not(.hidden)),body:has(.modal:not(.hidden)){overflow:hidden}
 .story:not(.lead) .rest > *{margin:0}
 @supports (grid-template-rows:subgrid){
   .story:not(.lead){grid-row:span 4;grid-template-rows:subgrid;row-gap:0}
+  .story.preview:not(.lead){grid-row:span 3}
   .story:not(.lead) .kicker{grid-row:1;align-self:start}
   .story:not(.lead) h3{grid-row:2;align-self:start}
   .story:not(.lead) .img{grid-row:3}
@@ -666,4 +667,27 @@ html:has(.modal:not(.hidden)),body:has(.modal:not(.hidden)){overflow:hidden}
   .stat-topic>span{margin:0 0 2px}
   .stat-topic b{font-size:16px;line-height:1.3}
   .stat-spec>span{margin-top:6px}
+}
+
+/* ---------- Vorschau-Karten: nur Bild + Überschrift, Antippen öffnet den Beitrag ---------- */
+.story.preview,.article.preview{cursor:pointer;-webkit-tap-highlight-color:transparent}
+.story.preview:hover h3,.story.preview:focus-visible h3,.article.preview:hover h4,.article.preview:focus-visible h4{color:var(--accent)}
+.story.preview:focus-visible,.article.preview:focus-visible{outline:2px solid var(--accent);outline-offset:4px}
+.story.preview:active,.article.preview:active{opacity:.75}
+.article.preview{align-items:center}
+.article.preview h4{margin:4px 0 0}
+.article.preview .head{font-size:12.5px}
+@media (max-width:900px){
+  .article.preview{grid-template-columns:30px 1fr 92px;gap:12px;padding:12px}
+  .article.preview .thumb{display:block;width:92px;height:68px}
+  .article.preview .oi.lg{width:30px;height:30px;font-size:11px}
+  .article.preview h4{font-size:15px}
+}
+/* Handy: bei allen Karten zuerst das Bild, darunter Dachzeile und Überschrift */
+@media (max-width:800px){
+  .story.preview:not(.lead){display:flex;flex-direction:column;grid-row:auto}
+  .story.preview:not(.lead) .body{display:flex;flex-direction:column;gap:6px}
+  .story.preview:not(.lead) .img{order:-1;margin:0 0 10px}
+  .story.preview:not(.lead) > *{margin-top:0}
+  .story.preview h3{font-size:21px}
 }
