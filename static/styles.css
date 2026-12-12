@@ -721,3 +721,13 @@ html:has(.modal:not(.hidden)),body:has(.modal:not(.hidden)){overflow:hidden}
 @keyframes modalPop{from{opacity:0;transform:translateY(28px) scale(.94)}to{opacity:1;transform:none}}
 @keyframes modalFade{from{background:transparent}}
 @media (prefers-reduced-motion:reduce){.modal,.modal-card{animation:none !important}}
+
+/* Handy: Hauptmeldung mit denselben Abständen wie alle anderen Karten */
+@media (max-width:800px){
+  .story.preview.lead{display:flex;flex-direction:column;gap:0;padding:18px 0 22px}
+  .story.preview.lead .img{order:-1;margin:0 0 10px;min-height:0;height:auto;aspect-ratio:3/2}
+  .story.preview.lead .body{display:flex;flex-direction:column;gap:6px}
+  .story.preview.lead .kicker,.story.preview.lead h3{margin:0}
+  .story.preview .body > *{margin:0}
+}
+@media (max-width:800px){ .story.preview.lead .img,.story.preview.lead .body{flex:none} }
