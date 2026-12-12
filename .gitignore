@@ -1,0 +1,28 @@
+# Python / Build
+__pycache__/
+dist/
+.wrangler/
+
+# Datenbank liegt im Branch "data" (ohne Volltexte), nicht im Code
+data/news.db
+data/news.db-*
+*.db.gz
+
+# Android
+android/local.properties
+android/.gradle/
+android/.kotlin/
+android/build/
+android/app/build/
+android/.idea/
+*.iml
+*.apk
+
+# Schlüssel und Geheimnisse – niemals hochladen
+*.jks
+*.keystore
+*.b64
+.env
+
+# Sonstiges
+wlan-debugging-qr.png

@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Keine Verbindung</title>
+<style>
+  :root{--bg:#f3ede3;--panel:#fffcf6;--text:#231e19;--muted:#6e6357;--accent:#b0442a}
+  @media (prefers-color-scheme:dark){:root{--bg:#0d121a;--panel:#151c27;--text:#ede6d6;--muted:#9aa3b2;--accent:#ddb25b}}
+  html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font-family:Georgia,"Times New Roman",serif}
+  main{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:32px;box-sizing:border-box}
+  .rule{width:64px;border-top:3px double var(--text);margin:18px auto}
+  h1{font-size:26px;margin:0}
+  p{color:var(--muted);font-size:16px;line-height:1.5;max-width:320px}
+  a{display:inline-block;margin-top:14px;padding:12px 22px;border:1px solid var(--text);color:var(--text);text-decoration:none;
+    font:700 13px/1 system-ui,sans-serif;letter-spacing:.1em;text-transform:uppercase}
+  a:active{background:var(--accent);border-color:var(--accent);color:var(--panel)}
+  svg{width:64px;height:64px}
+</style>
+</head>
+<body>
+<main>
+  <svg viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="30" fill="none" stroke="currentColor" stroke-width="2"/>
+    <path d="M32 8 L36 32 L32 56 L28 32Z" fill="currentColor" opacity=".85"/></svg>
+  <div class="rule"></div>
+  <h1>Keine Verbindung</h1>
+  <p>Der Nachrichtenkompass braucht eine Internetverbindung, um die aktuellen Nachrichten zu laden.</p>
+  <a href="https://nachrichtenkompass.pages.dev/">Erneut versuchen</a>
+</main>
+</body>
+</html>

@@ -1,0 +1,65 @@
+# Baut bei jeder Änderung an der App eine signierte APK und veröffentlicht sie als GitHub-Release.
+# Die App prüft beim Start, ob hier eine neuere Version liegt, und bietet das Update an.
+name: Android-App bauen
+
+on:
+  push:
+    branches: [main]
+    paths: ["android/**", ".github/workflows/android.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+
+      - name: Android-SDK-Pakete installieren
+        run: sdkmanager "platforms;android-37.0" "build-tools;36.0.0"
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: "9.9.1"
+
+      - name: Signaturschlüssel bereitstellen
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ]; then
+            echo "::error::Secret ANDROID_KEYSTORE_BASE64 fehlt – ohne festen Schlüssel wären Updates nicht möglich."; exit 1
+          fi
+          echo "$KEYSTORE_BASE64" | base64 -d > "$RUNNER_TEMP/release.jks"
+          echo "KOMPASS_KEYSTORE=$RUNNER_TEMP/release.jks" >> "$GITHUB_ENV"
+          # Versionsnummer: Minuten seit 1.1.2026 (wie bei lokalen Builds, immer steigend)
+          vc=$(( ($(date +%s) - 1767225600) / 60 ))
+          echo "VERSION_CODE=$vc" >> "$GITHUB_ENV"
+
+      - name: APK bauen
+        env:
+          KOMPASS_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          KOMPASS_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          KOMPASS_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          gradle -p android assembleRelease -PversionCode="$VERSION_CODE" -PupdateRepo="$GITHUB_REPOSITORY" --no-daemon
+          cp android/app/build/outputs/apk/release/app-release.apk nachrichtenkompass.apk
+
+      - name: Als Release veröffentlichen
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          stamp=$(date -u +"%d.%m.%Y %H:%M")
+          gh release create "v$VERSION_CODE" nachrichtenkompass.apk \
+            --title "Nachrichtenkompass – App vom $stamp UTC" \
+            --notes "Zum Installieren oder Aktualisieren **nachrichtenkompass.apk** auf dem Handy herunterladen und öffnen. Eine bereits installierte App wird dabei einfach aktualisiert." \
+            --latest

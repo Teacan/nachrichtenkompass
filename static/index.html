@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nachrichtenkompass</title>
+<link rel="icon" type="image/svg+xml" href="/favicon.svg">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div class="app">
+  <header class="masthead">
+    <div class="mast-top">
+      <span id="mastDate"></span>
+      <span class="mast-mid" id="fetchInfo"></span>
+      <span class="mast-tools"><button id="refreshBtn" class="ghost">↻ Jetzt aktualisieren</button><button id="themeBtn" class="ghost">◐ Hell / Dunkel</button></span>
+    </div>
+    <div class="mast-title">
+      <div class="logo"><svg viewBox="0 0 64 64" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><linearGradient id="lg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" class="lg1"/><stop offset="1" class="lg2"/></linearGradient></defs><circle cx="32" cy="32" r="31" fill="url(#lg)"/><circle cx="32" cy="32" r="28.6" fill="none" stroke-width="2.6" stroke-dasharray="1.3 9.931" stroke-dashoffset="-44.275" class="lg-tick"/><circle cx="32" cy="32" r="26.2" fill="none" stroke-width=".9" class="lg-ring"/><path d="M43.31 20.69 L32.0 27.8 L32 32ZM43.31 43.31 L36.2 32.0 L32 32ZM20.69 43.31 L32.0 36.2 L32 32ZM20.69 20.69 L27.8 32.0 L32 32Z" class="lg-s2"/><path d="M43.31 20.69 L32 32 L36.2 32.0ZM43.31 43.31 L32 32 L32.0 36.2ZM20.69 43.31 L32 32 L27.8 32.0ZM20.69 20.69 L32 32 L32.0 27.8Z" class="lg-s1"/><path d="M32.0 8.0 L27.76 27.76 L32 32ZM56.0 32.0 L36.24 27.76 L32 32ZM32.0 56.0 L36.24 36.24 L32 32ZM8.0 32.0 L27.76 36.24 L32 32Z" class="lg-s1"/><path d="M32.0 8.0 L32 32 L36.24 27.76ZM56.0 32.0 L32 32 L36.24 36.24ZM32.0 56.0 L32 32 L27.76 36.24ZM8.0 32.0 L32 32 L27.76 27.76Z" class="lg-s2"/><g class="lg-needle"><path d="M32 56 L29.5 32 L32 32Z" class="lg-m1"/><path d="M32 56 L32 32 L34.5 32Z" class="lg-m2"/><path d="M32 8 L29.5 32 L32 32Z" class="lg-n1"/><path d="M32 8 L32 32 L34.5 32Z" class="lg-n2"/><circle cx="32" cy="32" r="2.6" class="lg-hub"/><circle cx="32" cy="32" r="1.1" class="lg-s1"/></g></svg></div>
+      <span>Der Nachrichtenkompass</span>
+    </div>
+    <div class="mast-claim">Die Presseschau aus <span id="mastCount">vielen</span> deutschen Redaktionen · eingeordnet nach politischer Richtung</div>
+    <nav id="nav">
+      <a data-view="heute" class="active">Tagesüberblick</a>
+      <a data-view="feed">Alle Beiträge</a>
+      <a data-view="monat">Monatsrückblick</a>
+      <a data-view="ereignisse">Besondere Ereignisse</a>
+      <a data-view="medien">Medien &amp; Quellen</a>
+    </nav>
+  </header>
+
+  <main>
+    <header class="topbar">
+      <div class="title-wrap">
+        <h1 id="viewTitle">Tagesüberblick</h1>
+        <div id="viewSub" class="muted"></div>
+      </div>
+      <div class="top-actions">
+        <div class="search"><button id="filterBtn" class="filter-btn" type="button" title="Filteroptionen" aria-expanded="false" aria-controls="filters"><svg class="search-ico" viewBox="0 0 24 24" aria-hidden="true"><path d="M3.5 5h17l-6.5 7.6v5.6l-4 2v-7.6z"/></svg><span class="filter-count" id="filterCount"></span></button><input id="search" type="search" placeholder="Suche nach Thema, Person, Stichwort …"></div>
+        <div class="datenav" id="dateNav">
+          <button id="prevDay" title="Vorheriger Tag">‹</button>
+          <input type="date" id="datePick">
+          <button id="nextDay" title="Nächster Tag">›</button>
+        </div>
+        <section id="filters" class="filters filter-pop" role="dialog" aria-label="Filteroptionen">
+          <div class="fp-head"><span>Filteroptionen</span><button type="button" class="fp-reset" id="filterReset">Zurücksetzen</button></div>
+          <div class="fp-label">Themen</div>
+          <div class="chips" id="topicChips"></div>
+          <div class="fp-label">Politische Richtung</div>
+          <div class="seg" id="leanFilter"></div>
+          <div class="fp-label">Weitere Optionen</div>
+          <div class="filter-row">
+            <label class="toggle"><input type="checkbox" id="smallOnly"><span>Nur kleine Medien</span></label>
+            <label class="toggle"><input type="checkbox" id="showAll"><span>Auch Unpolitisches</span></label>
+          </div>
+        </section>
+      </div>
+    </header>
+    <section id="content"></section>
+  </main>
+  <aside id="peopleNote" class="margin-note" aria-label="Personen des Tages"></aside>
+</div>
+
+<div id="modal" class="modal hidden"><div class="modal-card"><button class="close" id="modalClose">✕</button><div id="modalBody"></div></div></div>
+<script src="app.js"></script>
+</body>
+</html>

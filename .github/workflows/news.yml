@@ -1,0 +1,81 @@
+# Ruft alle 30 Minuten die Feeds ab, baut die Online-Version und lädt sie zu Cloudflare Pages hoch.
+# Die Datenbank (Verlauf für Monatsrückblick & Ereignisse) liegt komprimiert im Branch "data"
+# und wird bei jedem Lauf geladen und danach wieder gesichert (immer nur 1 Commit, kein wachsender Verlauf).
+name: Nachrichten aktualisieren
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+concurrency:
+  group: news
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  update:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Datenbank laden
+        run: |
+          mkdir -p data
+          set +e
+          git ls-remote --exit-code origin refs/heads/data >/dev/null
+          rc=$?
+          set -e
+          if [ $rc -eq 0 ]; then
+            git fetch --depth=1 origin data
+            git show FETCH_HEAD:news.db.gz | gunzip > data/news.db
+            echo "Datenbank geladen: $(du -h data/news.db | cut -f1)"
+          elif [ $rc -eq 2 ]; then
+            echo "Noch keine Datenbank – starte leer."
+          else
+            echo "Branch 'data' nicht erreichbar – Abbruch, damit der Verlauf nicht überschrieben wird."; exit 1
+          fi
+          # Nur sichern, wenn der vorhandene Stand wirklich geladen wurde
+          echo "DB_LOADED=1" >> "$GITHUB_ENV"
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Abrufen, bauen und zu Cloudflare hochladen
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: "false"
+        run: python -u build_static.py --deploy
+
+      - name: Datenbank sichern
+        if: ${{ !cancelled() && env.DB_LOADED == '1' }}
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          [ -f data/news.db ] || exit 0
+          # Volltexte fremder Artikel nie veröffentlichen (Urheberrecht)
+          python - <<'EOF'
+          import sqlite3
+          con = sqlite3.connect("data/news.db")
+          con.execute("DROP TABLE IF EXISTS fulltexts")
+          con.commit()
+          con.execute("VACUUM")
+          EOF
+          tmp=$(mktemp -d)
+          gzip -9 -c data/news.db > "$tmp/news.db.gz"
+          cd "$tmp"
+          git init -q -b data
+          git add news.db.gz
+          git -c user.name="github-actions[bot]" -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -qm "Datenbank $(date -u +%Y-%m-%dT%H:%MZ)"
+          git push -qf "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" data
+          echo "Datenbank gesichert: $(du -h news.db.gz | cut -f1)"
