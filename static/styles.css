@@ -580,6 +580,8 @@ html:has(.modal:not(.hidden)),body:has(.modal:not(.hidden)){overflow:hidden}
 
 /* ---------- Seitenrand links und rechts in Schrift-/Linienfarbe ---------- */
 .app{border-left:5px solid var(--rule);border-right:5px solid var(--rule)}
+/* Auf Handys (auch aufgeklappten Klapphandys) keine Seitenränder */
+@media (max-width:700px){.app{border-left:0;border-right:0}}
 
 /* ---------- Personen des Tages als Randnotiz rechts neben der Seite ---------- */
 :root{--note-w:205px;--note-gap:26px}
