@@ -20,6 +20,7 @@ import android.net.NetworkCapabilities;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.util.Log;
 import android.view.View;
 import android.view.WindowInsets;
 import android.view.WindowInsetsController;
@@ -99,40 +100,47 @@ public class MainActivity extends Activity {
                             web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
                             web.loadUrl(HOME);
                         }
+                        checkForUpdate();   // falls die Prüfung beim Start mangels Netz nicht klappte
                     });
                 }
             };
             cm.registerDefaultNetworkCallback(netCallback);
         }
-
-        checkForUpdate();
+        // Die Update-Prüfung läuft in onResume – also auch, wenn die App aus dem Hintergrund zurückkommt.
     }
 
     private ConnectivityManager.NetworkCallback netCallback;
 
     // ------------------------------------------------------------------ Update-Prüfung über GitHub-Releases
-    static final long UPDATE_CHECK_EVERY = 6 * 60 * 60 * 1000L;   // höchstens alle 6 Stunden nachsehen
+    static final long UPDATE_CHECK_EVERY = 3 * 60 * 60 * 1000L;   // nach erfolgreicher Prüfung höchstens alle 3 Stunden
+    private volatile boolean updateCheckRunning = false;
+    private boolean updateDialogShown = false;
 
     private void checkForUpdate() {
         String repo = BuildConfig.UPDATE_REPO;
         if (repo == null || repo.isEmpty()) return;               // lokale Test-Builds: keine Prüfung
+        if (updateCheckRunning || updateDialogShown) return;
         SharedPreferences prefs = getSharedPreferences("update", MODE_PRIVATE);
         long now = System.currentTimeMillis();
         if (now - prefs.getLong("lastCheck", 0) < UPDATE_CHECK_EVERY) return;
-        prefs.edit().putLong("lastCheck", now).apply();
+        updateCheckRunning = true;
 
         new Thread(() -> {
             HttpURLConnection c = null;
             try {
                 c = (HttpURLConnection) new URL("https://api.github.com/repos/" + repo + "/releases/latest").openConnection();
                 c.setRequestProperty("Accept", "application/vnd.github+json");
+                c.setRequestProperty("User-Agent", "Nachrichtenkompass-App");
                 c.setConnectTimeout(8000);
                 c.setReadTimeout(8000);
-                if (c.getResponseCode() != 200) return;
+                int code = c.getResponseCode();
+                if (code != 200) { Log.w("Kompass", "Update-Prüfung: HTTP " + code); return; }
                 StringBuilder sb = new StringBuilder();
                 try (BufferedReader r = new BufferedReader(new InputStreamReader(c.getInputStream(), StandardCharsets.UTF_8))) {
                     for (String line; (line = r.readLine()) != null; ) sb.append(line);
                 }
+                // erst jetzt als „geprüft“ merken – bei Fehlern wird beim nächsten Öffnen erneut nachgesehen
+                prefs.edit().putLong("lastCheck", System.currentTimeMillis()).apply();
                 JSONObject rel = new JSONObject(sb.toString());
                 long latest = Long.parseLong(rel.optString("tag_name", "v0").replaceAll("[^0-9]", ""));
                 if (latest <= BuildConfig.VERSION_CODE) return;
@@ -146,7 +154,8 @@ public class MainActivity extends Activity {
                 if (apk == null) return;
                 final String url = apk;
                 runOnUiThread(() -> {
-                    if (isFinishing() || isDestroyed()) return;
+                    if (isFinishing() || isDestroyed() || updateDialogShown) return;
+                    updateDialogShown = true;
                     new AlertDialog.Builder(this)
                         .setTitle("Neue Version verfügbar")
                         .setMessage("Für den Nachrichtenkompass gibt es ein Update. Nach dem Herunterladen die Datei öffnen – " +
@@ -160,10 +169,11 @@ public class MainActivity extends Activity {
                             prefs.edit().putLong("skipped", latest).apply())
                         .show();
                 });
-            } catch (Exception ignored) {
-                // kein Netz, Rate-Limit o. Ä. – beim nächsten Start erneut
+            } catch (Exception e) {
+                Log.w("Kompass", "Update-Prüfung fehlgeschlagen: " + e);   // kein Netz o. Ä. – beim nächsten Öffnen erneut
             } finally {
                 if (c != null) c.disconnect();
+                updateCheckRunning = false;
             }
         }, "update-check").start();
     }
@@ -292,5 +302,6 @@ public class MainActivity extends Activity {
     protected void onResume() {
         super.onResume();
         if (isOnline()) web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+        checkForUpdate();
     }
 }
