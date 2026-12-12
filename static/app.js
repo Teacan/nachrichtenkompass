@@ -266,8 +266,8 @@ async function viewHeute() {
       <div class="stat"><b>${arts.length}</b><span>Beiträge</span></div>
       <div class="stat"><b>${outletsActive.size}</b><span>Medienhäuser</span></div>
       <div class="stat"><b>${visible.filter(x => x.c.outlet_count >= 2).length}</b><span>Nachrichten (≥ 2 Medien)</span></div>
-      <div class="stat"><b style="font-size:17px;line-height:1.55">${topTopic ? esc(topTopic[0]) : "–"}</b><span>Meistbesprochenes Thema</span></div>
-      <div class="stat">${spectrum(lean)}<span style="display:block;margin-top:10px">Verteilung nach Richtung</span></div>
+      <div class="stat stat-topic"><b>${topTopic ? esc(topTopic[0]) : "–"}</b><span>Meistbesprochenes Thema</span></div>
+      <div class="stat stat-spec">${spectrum(lean)}<span>Verteilung nach Richtung</span></div>
     </div>
     <div class="briefing" id="briefing">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
