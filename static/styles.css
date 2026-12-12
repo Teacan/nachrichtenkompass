@@ -710,3 +710,14 @@ html:has(.modal:not(.hidden)),body:has(.modal:not(.hidden)){overflow:hidden}
 .article.preview:not(.compact){border-bottom:3px double var(--rule) !important}
 @media (max-width:1100px){ .story.lead + .story + .story + .story{border-top:3px double var(--rule) !important} }
 @media (max-width:800px){ .story.lead + .story + .story{border-top:3px double var(--rule) !important} }
+
+/* Handy: geöffneter Beitrag füllt den Bildschirm und poppt beim Öffnen leicht auf */
+@media (max-width:700px){
+  .modal{padding:0;animation:modalFade .25s ease}
+  .modal-card,.modal.wide .modal-card{max-width:none;width:100%;min-height:100vh;min-height:100dvh;border:0;border-radius:0;box-shadow:none;
+    padding:18px 18px calc(32px + env(safe-area-inset-bottom));transform-origin:50% 40%;
+    animation:modalPop .34s cubic-bezier(.2,.9,.3,1.12)}
+}
+@keyframes modalPop{from{opacity:0;transform:translateY(28px) scale(.94)}to{opacity:1;transform:none}}
+@keyframes modalFade{from{background:transparent}}
+@media (prefers-reduced-motion:reduce){.modal,.modal-card{animation:none !important}}
