@@ -301,7 +301,23 @@ public class MainActivity extends Activity {
     @Override
     protected void onResume() {
         super.onResume();
-        if (isOnline()) web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+        if (isOnline()) {
+            web.getSettings().setCacheMode(WebSettings.LOAD_DEFAULT);
+            // Nach längerer Pause neu laden, damit neue Nachrichten und Änderungen an der Seite sichtbar werden
+            String url = web.getUrl();
+            if (pausedAt > 0 && System.currentTimeMillis() - pausedAt > RELOAD_AFTER
+                    && url != null && url.startsWith(HOME)) web.reload();
+        }
+        pausedAt = 0;
         checkForUpdate();
+    }
+
+    static final long RELOAD_AFTER = 10 * 60 * 1000L;
+    private long pausedAt = 0;
+
+    @Override
+    protected void onPause() {
+        super.onPause();
+        pausedAt = System.currentTimeMillis();
     }
 }
