@@ -479,7 +479,7 @@ h1{font-size:30px}
 .compare .article.compact .actions a,.compare .article.compact .actions button{font-size:11.5px;padding:3px 8px}
 
 /* ---------- Fenster: Hintergrund nicht mitscrollen, Schließen-Knopf immer sichtbar ---------- */
-html:has(.modal:not(.hidden)),body:has(.modal:not(.hidden)){overflow:hidden}
+body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
 .modal{overscroll-behavior:contain}
 .modal-card > #modalClose{position:sticky;top:12px;display:flex;align-items:center;justify-content:center;margin:-12px -14px -26px auto;
   width:38px;height:38px;border-radius:50%;z-index:5;background:var(--panel);color:var(--text);border:1px solid var(--line);

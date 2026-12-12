@@ -162,8 +162,7 @@ function openStory(cid) {
       <div class="compare-h">${leanBadge(l)} <span class="muted small">${list.length}</span></div>
       <div class="alist">${list.map(a => articleRow(a, true)).join("")}</div></div>`).join("")}</div>`;
   $("#modal").classList.add("wide");
-  $("#modal").classList.remove("hidden");
-  $("#modal").scrollTop = 0;
+  showModal();
   // Ersten Beitrag mit frei lesbarem Volltext zeigen (Erstmeldung zuerst)
   const order = [...arts].sort((x, y) => (y.id === c.id) - (x.id === c.id) || x.published.localeCompare(y.published));
   showReader(order.map(a => a.id).slice(0, 5));
@@ -215,8 +214,7 @@ async function openArticle(aid) {
       ${others > 0 ? `<span class="badge verified">✓ ${others} weitere Medien berichten</span>` : cl ? `<span class="badge single">nur eine Quelle</span>` : ""}</div>
     ${others > 0 && inDay ? `<button class="coverage-btn" style="margin-top:12px" data-story="${esc(cl.id)}">So berichten die Medien · ${cl.outlet_count} Medien →</button>` : ""}`;
   $("#modal").classList.remove("wide");
-  $("#modal").classList.remove("hidden");
-  $("#modal").scrollTop = 0;
+  showModal();
   showReader([aid]);
 }
 
@@ -469,8 +467,7 @@ function verify(aid) {
       <a href="https://www.presserat.de/ruegen-presse-uebersicht.html" target="_blank" rel="noopener">Rügen des Presserats</a>
     </div>`;
   $("#modal").classList.remove("wide");
-  $("#modal").classList.remove("hidden");
-  $("#modal").scrollTop = 0;
+  showModal();
 }
 
 // ---------------------------------------------------------------- Routing & Events
@@ -614,8 +611,8 @@ document.addEventListener("click", e => {
   if (t.dataset.day) { S.date = t.dataset.day; return go("heute"); }
   if (t.dataset.goday) { S.date = t.dataset.goday; return go("heute"); }
   if (t.dataset.topicchip !== undefined) { S.topic = t.dataset.topicchip || null; return render(); }
-  if (t.dataset.topic) { S.topic = S.topic === t.dataset.topic ? null : t.dataset.topic; $("#modal").classList.add("hidden"); if (!VIEWS[S.view][2]) S.view = "feed"; return render(); }
-  if (t.dataset.person) { S.q = t.dataset.person; $("#search").value = S.q; $("#modal").classList.add("hidden"); return go("feed"); }
+  if (t.dataset.topic) { S.topic = S.topic === t.dataset.topic ? null : t.dataset.topic; hideModal(); if (!VIEWS[S.view][2]) S.view = "feed"; return render(); }
+  if (t.dataset.person) { S.q = t.dataset.person; $("#search").value = S.q; hideModal(); return go("feed"); }
   if (t.dataset.lean) {
     const l = t.dataset.lean; S.leanOn.has(l) ? S.leanOn.delete(l) : S.leanOn.add(l);
     if (!S.leanOn.size) S.leanOn.add(l);
@@ -626,9 +623,32 @@ document.addEventListener("click", e => {
 document.addEventListener("keydown", e => {
   if ((e.key === "Enter" || e.key === " ") && e.target.matches?.(".preview[role=button]")) { e.preventDefault(); e.target.click(); }
 });
-$("#modalClose").onclick = () => $("#modal").classList.add("hidden");
-$("#modal").onclick = e => { if (e.target.id === "modal") $("#modal").classList.add("hidden"); };
-document.addEventListener("keydown", e => { if (e.key === "Escape") $("#modal").classList.add("hidden"); });
+// Fenster öffnen/schließen: Seite dahinter festhalten und danach an dieselbe Stelle zurück
+let modalY = null;
+function showModal() {
+  const m = $("#modal");
+  if (modalY === null) {
+    modalY = window.scrollY;
+    document.body.style.top = `-${modalY}px`;
+    document.body.classList.add("modal-open");
+  }
+  m.classList.remove("hidden");
+  m.scrollTop = 0;
+}
+function hideModal() {
+  $("#modal").classList.add("hidden");
+  if (modalY === null) return;
+  document.body.classList.remove("modal-open");
+  document.body.style.top = "";
+  const html = document.documentElement, b = html.style.scrollBehavior;
+  html.style.scrollBehavior = "auto";
+  window.scrollTo(0, modalY);
+  html.style.scrollBehavior = b;
+  modalY = null;
+}
+$("#modalClose").onclick = hideModal;
+$("#modal").onclick = e => { if (e.target.id === "modal") hideModal(); };
+document.addEventListener("keydown", e => { if (e.key === "Escape") hideModal(); });
 let st; $("#search").oninput = e => { clearTimeout(st); st = setTimeout(() => { S.q = e.target.value.trim(); if (S.view !== "heute" && S.view !== "feed") S.view = "feed"; render(); }, 300); };
 $("#smallOnly").onchange = e => { S.smallOnly = e.target.checked; render(); };
 $("#showAll").onchange = e => { S.showAll = e.target.checked; render(); };
