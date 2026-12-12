@@ -691,3 +691,15 @@ html:has(.modal:not(.hidden)),body:has(.modal:not(.hidden)){overflow:hidden}
   .story.preview:not(.lead) > *{margin-top:0}
   .story.preview h3{font-size:21px}
 }
+
+/* Handy: Seitentitel, Datum, Suche und Datumsauswahl mittig untereinander */
+@media (max-width:700px){
+  .topbar{flex-direction:column;align-items:center;text-align:center;gap:14px}
+  .title-wrap{width:100%;text-align:center}
+  .top-actions{width:100%;flex-direction:column;align-items:center;gap:10px}
+  .search,.datenav{width:100%;max-width:380px}
+  .search input{width:100%;max-width:none;flex:1}
+  .datenav{justify-content:space-between}
+  .datenav input{flex:1;text-align:center;min-width:0}
+  .filter-pop{left:0;right:0;width:auto;margin:0 auto;max-width:520px;text-align:left}
+}
