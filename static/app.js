@@ -5,6 +5,7 @@ const S = {
   hidden: new Set(JSON.parse(localStorage.getItem("hidden") || "null") || []),
   leanOn: new Set(JSON.parse(localStorage.getItem("leanOn") || "null") || ["links", "mitte-links", "mitte", "mitte-rechts", "rechts"]),
   topic: null, smallOnly: false, showAll: false, q: "",
+  sort: localStorage.getItem("sort") === "neu" ? "neu" : "wichtig",
   day: null, month: null, artIndex: {}, clusterOf: {},
 };
 const LEAN_COLOR = { "links": "var(--l-links)", "mitte-links": "var(--l-mitte-links)", "mitte": "var(--l-mitte)", "mitte-rechts": "var(--l-mitte-rechts)", "rechts": "var(--l-rechts)" };
@@ -126,7 +127,7 @@ function articleRow(a, compact = false) {
   </article>`;
 }
 
-function storyCard(c, lead = false, arts) {
+function storyCard(c, lead = false, arts, time = null) {
   const isEvent = c.outlet_count >= 8;
   const shown = c.outlets.filter(o => !S.hidden.has(o));
   const kicker = [isEvent ? (c.outlet_count >= 12 ? "Besonderes Ereignis" : "Top-Thema") : "", c.topics[0] || ""].filter(Boolean).join(" · ");
@@ -135,7 +136,7 @@ function storyCard(c, lead = false, arts) {
       aria-label="${esc(c.title)} – antippen zum Lesen">
     ${pic(c.images, "img")}
     <div class="body">
-      ${kicker ? `<div class="kicker ${isEvent ? "hot" : ""}">${esc(kicker)}</div>` : ""}
+      ${kicker || time ? `<div class="kicker ${isEvent ? "hot" : ""}">${time ? `<span class="k-time">${esc(time)}</span>${kicker ? " · " : ""}` : ""}${esc(kicker)}</div>` : ""}
       <h3>${esc(c.title)}</h3>
     </div></article>`;
 }
@@ -260,6 +261,9 @@ async function viewHeute() {
   const visible = d.clusters.filter(c => c.articles.some(id => passes(S.artIndex[id])))
     .map(c => ({ c, arts: storyArticles(c) }))
     .filter(x => x.arts.length && (x.c.outlet_count >= 2 || S.q || S.smallOnly || S.topic));
+  // „Neueste zuerst“: nach dem jüngsten Beitrag einer Nachricht sortieren
+  visible.forEach(x => x.latest = x.arts.reduce((m, a) => a.published > m ? a.published : m, ""));
+  if (S.sort === "neu") visible.sort((a, b) => b.latest.localeCompare(a.latest));
   const outletsActive = new Set(arts.map(a => a.outlet));
   const lean = {}; arts.forEach(a => { const l = S.outlets[a.outlet].leaning; lean[l] = (lean[l] || 0) + 1; });
   const people = {}; arts.forEach(a => a.people.forEach(p => people[p] = (people[p] || 0) + 1));
@@ -283,8 +287,12 @@ async function viewHeute() {
       </div><div class="md" id="briefText"></div>
     </div>
     ${topPeople.length ? `<div class="note-inline">${peopleNoteHTML(topPeople)}</div>` : ""}
-    <div class="section-h"><h2>Die wichtigsten Nachrichten</h2>${legend()}</div>
-    ${visible.length ? `<div class="stories">${visible.slice(0, 40).map((x, i) => storyCard(x.c, i === 0, x.arts)).join("")}</div>`
+    <div class="section-h"><h2>${S.sort === "neu" ? "Die neuesten Nachrichten" : "Die wichtigsten Nachrichten"}</h2>${legend()}</div>
+    <div class="sortbar" role="group" aria-label="Sortierung">
+      <button type="button" data-sort="wichtig" class="${S.sort === "wichtig" ? "on" : ""}" aria-pressed="${S.sort === "wichtig"}">Wichtigste</button>
+      <button type="button" data-sort="neu" class="${S.sort === "neu" ? "on" : ""}" aria-pressed="${S.sort === "neu"}">Neueste</button>
+    </div>
+    ${visible.length ? `<div class="stories">${visible.slice(0, 40).map((x, i) => storyCard(x.c, i === 0, x.arts, S.sort === "neu" ? fmtTime(x.latest) : null)).join("")}</div>`
       : `<div class="empty-state">Keine Nachrichten für diese Filter.</div>`}
   `;
   $("#briefBtn").onclick = () => loadBriefing(false);
@@ -599,6 +607,8 @@ function runFlip(sheet, ms = 1000) {
 }
 window.__flip = { makeFlip };
 document.addEventListener("click", e => {
+  const so = e.target.closest("[data-sort]");
+  if (so) { S.sort = so.dataset.sort; localStorage.setItem("sort", S.sort); return render(); }
   const t = e.target.closest("[data-story],[data-view],[data-topic],[data-topicchip],[data-person],[data-lean],[data-verify],[data-day],[data-goday],[data-read]");
   if (!t) return;
   if (t.dataset.read) {

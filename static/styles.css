@@ -731,3 +731,15 @@ body.modal-open{position:fixed;left:0;right:0;width:100%;overflow:hidden}
   .story.preview .body > *{margin:0}
 }
 @media (max-width:800px){ .story.preview.lead .img,.story.preview.lead .body{flex:none} }
+
+/* Umschalter „Wichtigste / Neueste“ im Tagesüberblick */
+.sortbar{display:inline-flex;margin:-4px 0 14px;border:1px solid var(--line);border-radius:var(--radius);overflow:hidden}
+.sortbar button{border:0;background:none;color:var(--muted);font:inherit;font-size:13px;font-weight:700;padding:7px 16px;cursor:pointer}
+.sortbar button+button{border-left:1px solid var(--line)}
+.sortbar button.on{background:var(--text);color:var(--bg)}
+.sortbar button:not(.on):hover{color:var(--text)}
+.kicker .k-time{color:var(--accent);font-variant-numeric:tabular-nums}
+@media (max-width:700px){ .sortbar{display:flex;width:100%;max-width:380px;margin:-4px auto 14px} .sortbar button{flex:1} }
+
+/* Lange Wörter in der großen Hauptüberschrift sauber trennen */
+.story.lead h3{hyphens:auto;-webkit-hyphens:auto;overflow-wrap:break-word}
